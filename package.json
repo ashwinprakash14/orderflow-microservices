@@ -1,0 +1,25 @@
+{
+  "name": "orderflow-microservices",
+  "version": "0.1.0",
+  "description": "A distributed order management system built with Next.js and TypeScript",
+  "scripts": {},
+  "keywords": [
+    "nextjs",
+    "typescript",
+    "microservices",
+    "api-gateway",
+    "ci-cd",
+    "postgresql",
+    "docker"
+  ],
+  "author": "Ashwin Prakash",
+  "license": "ISC",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  }
+}
