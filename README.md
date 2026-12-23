@@ -42,7 +42,7 @@ flowchart TD
 - [x] Initialize Git repository
 - [x] Configure npm workspaces
 - [x] Establish project architecture
-- [ ] Product Service
+- [x] Product Service
 - [ ] PostgreSQL integration
 - [ ] Customer Service
 - [ ] Order Service
@@ -59,7 +59,10 @@ flowchart TD
 
 ## Current Status
 
-Day 1: Repository initialization and architecture planning.
+Day 2: Product microservice initialized with working
+health check and product catalogue REST APIs.
+
+The service runs independently on port 4001.
 
 ## Author
 
