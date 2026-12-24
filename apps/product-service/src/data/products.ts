@@ -28,10 +28,10 @@ export const products: Product[] = [
     currency: "INR",
     stock: 30,
   },
-  {
+    {
     id: "PRD-004",
     name: "USB-C Hub",
-    description: "Multiport USB-C adapter",
+    description: "Multiport USB-C connectivity hub",
     category: "Accessories",
     price: 1999,
     currency: "INR",
