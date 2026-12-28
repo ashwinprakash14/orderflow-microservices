@@ -17,13 +17,13 @@ export function validateProduct(
   body: unknown
 ): ValidationResult {
   if (
-    !body ||
     typeof body !== "object" ||
+    body === null ||
     Array.isArray(body)
   ) {
     return {
       success: false,
-      message: "Invalid product data",
+      message: "Invalid request body",
     };
   }
 
@@ -36,33 +36,51 @@ export function validateProduct(
     stock,
   } = body as Record<string, unknown>;
 
+  // Validate product name
   if (typeof name !== "string" || !name.trim()) {
     return {
       success: false,
-      message: "Product name is required",
+      message: "Name is required",
     };
   }
 
+  if (name.trim().length > 150) {
+    return {
+      success: false,
+      message: "Name must not exceed 150 characters",
+    };
+  }
+
+  // Validate description
   if (
     typeof description !== "string" ||
     !description.trim()
   ) {
     return {
       success: false,
-      message: "Product description is required",
+      message: "Description is required",
     };
   }
 
+  // Validate category
   if (
     typeof category !== "string" ||
     !category.trim()
   ) {
     return {
       success: false,
-      message: "Product category is required",
+      message: "Category is required",
     };
   }
 
+  if (category.trim().length > 100) {
+    return {
+      success: false,
+      message: "Category must not exceed 100 characters",
+    };
+  }
+
+  // Validate price
   if (
     typeof price !== "number" ||
     !Number.isFinite(price) ||
@@ -74,6 +92,21 @@ export function validateProduct(
     };
   }
 
+  if (price > 9999999999.99) {
+    return {
+      success: false,
+      message: "Price exceeds the maximum allowed value",
+    };
+  }
+
+  if (Number(price.toFixed(2)) !== price) {
+    return {
+      success: false,
+      message: "Price must have at most two decimal places",
+    };
+  }
+
+  // Validate currency
   if (
     typeof currency !== "string" ||
     !/^[A-Z]{3}$/.test(currency)
@@ -84,6 +117,7 @@ export function validateProduct(
     };
   }
 
+  // Validate stock
   if (
     typeof stock !== "number" ||
     !Number.isInteger(stock) ||
@@ -92,6 +126,13 @@ export function validateProduct(
     return {
       success: false,
       message: "Stock must be a non-negative integer",
+    };
+  }
+
+  if (stock > 2147483647) {
+    return {
+      success: false,
+      message: "Stock exceeds the maximum allowed value",
     };
   }
 

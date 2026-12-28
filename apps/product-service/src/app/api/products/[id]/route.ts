@@ -1,55 +1,72 @@
 
-import { NextResponse, connection } from "next/server";
+import { NextResponse } from "next/server";
+import { connection } from "next/server";
+
 import {
   getProductById,
   updateProduct,
   deleteProduct,
 } from "../../../../services/product-service";
+
 import { validateProduct } from "../../../../validators/product-validator";
 
 type RouteContext = {
-  params: Promise<{ id: string }>;
+  params: Promise<{
+    id: string;
+  }>;
 };
 
 // GET - Fetch a product by ID
 export async function GET(
-  _request: Request,
-  { params }: RouteContext
+  request: Request,
+  context: RouteContext
 ) {
   await connection();
 
-  const { id } = await params;
+  try {
+    const { id } = await context.params;
 
-  const product = getProductById(id);
+    const product = await getProductById(id);
 
-  if (!product) {
+    if (!product) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Product not found",
+        },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        success: true,
+        data: product,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error("GET product error:", error);
+
     return NextResponse.json(
       {
         success: false,
-        message: "Product not found",
+        message: "Internal server error",
       },
-      { status: 404 }
+      { status: 500 }
     );
   }
-
-  return NextResponse.json(
-    {
-      success: true,
-      data: product,
-    },
-    { status: 200 }
-  );
 }
 
 // PUT - Update an existing product
 export async function PUT(
   request: Request,
-  { params }: RouteContext
+  context: RouteContext
 ) {
   try {
-    const { id } = await params;
+    const { id } = await context.params;
 
-    const existingProduct = getProductById(id);
+    const existingProduct = await getProductById(id);
 
     if (!existingProduct) {
       return NextResponse.json(
@@ -75,7 +92,7 @@ export async function PUT(
       );
     }
 
-    const updatedProduct = updateProduct(
+    const updatedProduct = await updateProduct(
       id,
       validation.data
     );
@@ -109,7 +126,7 @@ export async function PUT(
       );
     }
 
-    console.error("Error updating product:", error);
+    console.error("PUT product error:", error);
 
     return NextResponse.json(
       {
@@ -121,15 +138,15 @@ export async function PUT(
   }
 }
 
-// DELETE - Remove an existing product
+// DELETE - Remove a product
 export async function DELETE(
-  _request: Request,
-  { params }: RouteContext
+  request: Request,
+  context: RouteContext
 ) {
   try {
-    const { id } = await params;
+    const { id } = await context.params;
 
-    const deleted = deleteProduct(id);
+    const deleted = await deleteProduct(id);
 
     if (!deleted) {
       return NextResponse.json(
@@ -145,7 +162,7 @@ export async function DELETE(
       status: 204,
     });
   } catch (error) {
-    console.error("Error deleting product:", error);
+    console.error("DELETE product error:", error);
 
     return NextResponse.json(
       {

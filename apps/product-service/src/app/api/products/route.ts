@@ -1,28 +1,43 @@
 
-import { NextResponse, connection } from "next/server";
+import { NextResponse } from "next/server";
+import { connection } from "next/server";
+
 import {
   getAllProducts,
   createProduct,
 } from "../../../services/product-service";
+
 import { validateProduct } from "../../../validators/product-validator";
 
 // GET - Fetch all products
 export async function GET() {
   await connection();
 
-  const products = getAllProducts();
+  try {
+    const products = await getAllProducts();
 
-  return NextResponse.json(
-    {
-      success: true,
-      count: products.length,
-      data: products,
-    },
-    { status: 200 }
-  );
+    return NextResponse.json(
+      {
+        success: true,
+        count: products.length,
+        data: products,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error("GET products error:", error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Internal server error",
+      },
+      { status: 500 }
+    );
+  }
 }
 
-// POST - Create a new product
+// POST - Create a product
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -39,7 +54,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const newProduct = createProduct(validation.data);
+    const newProduct = await createProduct(validation.data);
 
     return NextResponse.json(
       {
@@ -60,7 +75,7 @@ export async function POST(request: Request) {
       );
     }
 
-    console.error("Error creating product:", error);
+    console.error("POST product error:", error);
 
     return NextResponse.json(
       {

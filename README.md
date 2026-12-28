@@ -309,3 +309,170 @@ npm run build
 Ashwin Prakash
 
 GitHub: https://github.com/ashwinprakash14
+
+## Day 5 - PostgreSQL-backed Product CRUD
+
+The Product Microservice now uses PostgreSQL as its persistent
+data storage layer through Prisma ORM, replacing the previous
+in-memory product store.
+
+### Implemented Features
+
+- Reusable Prisma Client instance.
+- PostgreSQL driver adapter using @prisma/adapter-pg.
+- Database connection pooling.
+- Development-mode Prisma Client reuse.
+- Database connectivity testing script.
+- Idempotent product database seeding.
+- Asynchronous database-backed CRUD operations.
+- Automatic UUID-based product ID generation.
+- Decimal price serialization into JSON numbers.
+- Database-aware input validation.
+- Missing-record handling using Prisma error code P2025.
+- Persistent product storage across application restarts.
+
+### Database Architecture
+
+Client Request
+-> Next.js API Route
+-> Product Validator (for POST and PUT)
+-> Product Service
+-> Prisma ORM
+-> PostgreSQL Database
+
+The Product Service separates business and database operations
+from the HTTP API route handlers.
+
+### Database Connectivity Test
+
+From the repository root:
+
+```bash
+cd apps/product-service
+npx tsx scripts/test-db.ts
+```
+
+The script establishes a PostgreSQL connection, retrieves the
+total product count and disconnects after execution.
+
+### Database Seeding
+
+```bash
+npx tsx prisma/seed.ts
+```
+
+The seed script inserts five initial product records using
+Prisma upsert operations inside a transaction.
+
+The script is idempotent and does not overwrite existing
+product records with matching IDs.
+
+### Product REST API Endpoints
+
+| Method | Endpoint          | Description              |
+| ------ | ----------------- | ------------------------ |
+| GET    | /api/health       | Service health check     |
+| GET    | /api/products     | Retrieve all products    |
+| GET    | /api/products/:id | Retrieve a product by ID |
+| POST   | /api/products     | Create a product         |
+| PUT    | /api/products/:id | Update a product         |
+| DELETE | /api/products/:id | Delete a product         |
+
+### HTTP Response Status Codes
+
+| Status Code | Description                           |
+| ----------- | ------------------------------------- |
+| 200         | Successful retrieval or update        |
+| 201         | Product created successfully          |
+| 204         | Product deleted successfully          |
+| 400         | Invalid request or validation failure |
+| 404         | Product not found                     |
+| 500         | Unexpected internal server error      |
+
+### Product Validation Rules
+
+- Name is required and limited to 150 characters.
+- Description is required.
+- Category is required and limited to 100 characters.
+- Price must be a finite, non-negative number.
+- Price must not exceed 9999999999.99.
+- Price supports a maximum of two decimal places.
+- Currency must contain three uppercase letters.
+- Stock must be a non-negative integer.
+- Stock must not exceed 2147483647.
+- Malformed JSON requests are rejected.
+
+PostgreSQL constraints provide an additional layer of
+data integrity.
+
+### Data Persistence Verification
+
+The following persistence lifecycle was verified:
+
+1. Seeded five initial products.
+2. Created a new Gaming Monitor product.
+3. Verified that the product count increased to six.
+4. Updated the product price and stock.
+5. Verified the updated product through the REST API.
+6. Stopped and restarted the Next.js application.
+7. Confirmed that all six products remained available.
+8. Deleted the temporary test product.
+9. Verified that the product was no longer available.
+10. Confirmed five remaining products directly in PostgreSQL.
+
+This demonstrates persistent database storage independent
+of the application server lifecycle.
+
+### Code Quality and Build Verification
+
+The following checks were completed successfully:
+
+- Prisma schema validation.
+- Database migration status verification.
+- TypeScript type checking.
+- ESLint validation.
+- PostgreSQL connectivity testing.
+- Next.js production build.
+- Git whitespace verification.
+
+### Dependency Security Status
+
+Security audit performed on December 28, 2026.
+
+- Production dependency audit: 0 reported vulnerabilities.
+- Full dependency audit: 4 high-severity findings.
+- Affected transitive development dependencies: effect and mysql2.
+
+The current automated remediation recommends a breaking
+Prisma major-version upgrade.
+
+Prisma 7.10.1 is retained temporarily for compatibility.
+The outstanding development dependency vulnerabilities
+remain documented technical debt and will be reviewed
+before future dependency upgrades.
+
+### Environment and Generated Files
+
+The following files and directories are excluded from Git:
+
+- .env
+- Generated Prisma Client files.
+
+Database credentials must never be committed to the repository.
+
+For a fresh checkout, configure the local environment
+variables and generate the Prisma Client before building:
+
+```bash
+npx prisma generate
+```
+
+### Day 6 - Upcoming Implementation
+
+- SQL query fundamentals.
+- Product filtering.
+- Product sorting.
+- Search functionality.
+- Pagination.
+- Database aggregation.
+- Query optimization.
