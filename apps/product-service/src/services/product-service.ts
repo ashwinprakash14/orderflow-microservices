@@ -1,73 +1,111 @@
 
 import { randomUUID } from "node:crypto";
-import { products } from "../data/products";
+import { prisma } from "../lib/prisma";
+import { Prisma } from "../generated/prisma/client";
+import type { Product as DatabaseProduct } from "../generated/prisma/client";
 import type { Product } from "../types/product";
 
 type ProductInput = Omit<Product, "id">;
 
-// Shared in-memory product storage
-const store = globalThis as typeof globalThis & {
-  productStore?: Product[];
-};
+// Convert database records into API-compatible products
+function serializeProduct(product: DatabaseProduct): Product {
+  return {
+    id: product.id,
+    name: product.name,
+    description: product.description,
+    category: product.category,
+    price: product.price.toNumber(),
+    currency: product.currency,
+    stock: product.stock,
+  };
+}
 
-const productStore = (store.productStore ??= [...products]);
+// Check whether a database record was not found
+function isProductNotFound(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2025"
+  );
+}
 
 // GET - Fetch all products
-export function getAllProducts(): Product[] {
-  return productStore;
+export async function getAllProducts(): Promise<Product[]> {
+  const products = await prisma.product.findMany({
+    orderBy: {
+      id: "asc",
+    },
+  });
+
+  return products.map(serializeProduct);
 }
 
 // GET - Fetch a product by ID
-export function getProductById(id: string): Product | undefined {
-  return productStore.find((product) => product.id === id);
+export async function getProductById(
+  id: string
+): Promise<Product | undefined> {
+  const product = await prisma.product.findUnique({
+    where: {
+      id,
+    },
+  });
+
+  return product ? serializeProduct(product) : undefined;
 }
 
 // POST - Create a new product
-export function createProduct(data: ProductInput): Product {
-  const newProduct: Product = {
-    ...data,
-    id: `PRD-${randomUUID()}`,
-  };
+export async function createProduct(
+  data: ProductInput
+): Promise<Product> {
+  const product = await prisma.product.create({
+    data: {
+      ...data,
+      id: `PRD-${randomUUID()}`,
+    },
+  });
 
-  productStore.push(newProduct);
-
-  return newProduct;
+  return serializeProduct(product);
 }
 
 // PUT - Update an existing product
-export function updateProduct(
+export async function updateProduct(
   id: string,
   data: ProductInput
-): Product | undefined {
-  const index = productStore.findIndex(
-    (product) => product.id === id
-  );
+): Promise<Product | undefined> {
+  try {
+    const product = await prisma.product.update({
+      where: {
+        id,
+      },
+      data,
+    });
 
-  if (index === -1) {
-    return undefined;
+    return serializeProduct(product);
+  } catch (error) {
+    if (isProductNotFound(error)) {
+      return undefined;
+    }
+
+    throw error;
   }
-
-  const updatedProduct: Product = {
-    ...data,
-    id,
-  };
-
-  productStore[index] = updatedProduct;
-
-  return updatedProduct;
 }
 
-// DELETE - Remove a product
-export function deleteProduct(id: string): boolean {
-  const index = productStore.findIndex(
-    (product) => product.id === id
-  );
+// DELETE - Remove an existing product
+export async function deleteProduct(
+  id: string
+): Promise<boolean> {
+  try {
+    await prisma.product.delete({
+      where: {
+        id,
+      },
+    });
 
-  if (index === -1) {
-    return false;
+    return true;
+  } catch (error) {
+    if (isProductNotFound(error)) {
+      return false;
+    }
+
+    throw error;
   }
-
-  productStore.splice(index, 1);
-
-  return true;
 }
