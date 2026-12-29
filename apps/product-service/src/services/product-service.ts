@@ -4,10 +4,130 @@ import { prisma } from "../lib/prisma";
 import { Prisma } from "../generated/prisma/client";
 import type { Product as DatabaseProduct } from "../generated/prisma/client";
 import type { Product } from "../types/product";
+import type {
+  ProductQuery,
+  PaginationMetadata,
+  ProductQueryResult,
+} from "../types/product-query";
 
 type ProductInput = Omit<Product, "id">;
 
-// Convert database records into API-compatible products
+
+
+export function buildProductWhere(
+  query: ProductQuery
+): Prisma.ProductWhereInput {
+  const where: Prisma.ProductWhereInput = {};
+
+  // Case-insensitive search by name and description
+  if (query.search !== undefined) {
+    where.OR = [
+      {
+        name: {
+          contains: query.search,
+          mode: "insensitive",
+        },
+      },
+      {
+        description: {
+          contains: query.search,
+          mode: "insensitive",
+        },
+      },
+    ];
+  }
+
+  // Case-insensitive category filtering
+  if (query.category !== undefined) {
+    where.category = {
+      equals: query.category,
+      mode: "insensitive",
+    };
+  }
+
+  // Minimum and maximum price filtering
+  if (
+    query.minPrice !== undefined ||
+    query.maxPrice !== undefined
+  ) {
+    where.price = {
+      ...(query.minPrice !== undefined
+        ? { gte: query.minPrice }
+        : {}),
+      ...(query.maxPrice !== undefined
+        ? { lte: query.maxPrice }
+        : {}),
+    };
+  }
+
+  // Stock availability filtering
+if (query.inStock !== undefined) {
+  where.stock = query.inStock
+    ? { gt: 0 }
+    : { equals: 0 };
+}
+
+return where;
+}
+
+
+// Build dynamic product sorting conditions
+export function buildProductOrderBy(
+  query: ProductQuery
+): Prisma.ProductOrderByWithRelationInput[] {
+  const orderBy: Prisma.ProductOrderByWithRelationInput[] = [
+    {
+      [query.sortBy]: query.sortOrder,
+    },
+  ];
+
+  // Ensure deterministic sorting when values are equal
+  if (query.sortBy !== "id") {
+    orderBy.push({
+      id: "asc",
+    });
+  }
+
+  return orderBy;
+}
+
+
+// Build offset-based pagination parameters
+export function buildProductPagination(
+  query: ProductQuery
+): { skip: number; take: number } {
+  const skip = (query.page - 1) * query.limit;
+
+  return {
+    skip,
+    take: query.limit,
+  };
+}
+
+
+
+// Build pagination response metadata
+export function buildPaginationMetadata(
+  query: ProductQuery,
+  totalProducts: number
+): PaginationMetadata {
+  const totalPages = Math.ceil(
+    totalProducts / query.limit
+  );
+
+  return {
+    page: query.page,
+    limit: query.limit,
+    totalProducts,
+    totalPages,
+    hasNextPage: query.page < totalPages,
+    hasPreviousPage: query.page > 1,
+  };
+}
+
+
+// Convert database rec
+// ords into API-compatible products
 function serializeProduct(product: DatabaseProduct): Product {
   return {
     id: product.id,
@@ -28,16 +148,54 @@ function isProductNotFound(error: unknown): boolean {
   );
 }
 
-// GET - Fetch all products
-export async function getAllProducts(): Promise<Product[]> {
-  const products = await prisma.product.findMany({
-    orderBy: {
-      id: "asc",
-    },
-  });
 
-  return products.map(serializeProduct);
+
+// GET - Search, filter, sort and paginate products
+export async function queryProducts(
+  query: ProductQuery
+): Promise<ProductQueryResult> {
+  // Build query conditions
+  const where = buildProductWhere(query);
+  const orderBy = buildProductOrderBy(query);
+  const { skip, take } = buildProductPagination(query);
+
+  // Retrieve products and total count
+  const [products, totalProducts] =
+    await prisma.$transaction(
+      [
+        prisma.product.findMany({
+          where,
+          orderBy,
+          skip,
+          take,
+        }),
+
+        prisma.product.count({
+          where,
+        }),
+      ],
+      {
+        isolationLevel:
+          Prisma.TransactionIsolationLevel.RepeatableRead,
+      }
+    );
+
+  // Convert database records into API-compatible products
+  const data = products.map(serializeProduct);
+
+  // Build pagination metadata
+  const pagination = buildPaginationMetadata(
+    query,
+    totalProducts
+  );
+
+  return {
+    count: data.length,
+    pagination,
+    data,
+  };
 }
+
 
 // GET - Fetch a product by ID
 export async function getProductById(
