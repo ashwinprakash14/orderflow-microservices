@@ -1,4 +1,3 @@
-
 import { NextResponse, connection } from "next/server";
 
 import {
@@ -6,35 +5,28 @@ import {
   createProduct,
 } from "../../../services/product-service";
 
-import { validateProduct } from "../../../validators/product-validator";
+import { handleApiError } from "../../../lib/error-handler";
+import { parseJsonBody } from "../../../lib/parse-json-body";
+import { parseProductQuery } from "../../../lib/parse-product-query";
+import { validateSchema } from "../../../lib/validate-schema";
 
 import {
-  validateProductQuery,
-} from "../../../validators/product-query-validator";
+  createProductSchema,
+} from "../../../validators/product-schema";
 
 // GET - Search, filter, sort and paginate products
 export async function GET(request: Request) {
-  await connection();
-
   try {
-    // Extract URL query parameters
+    await connection();
+
+    // Extract incoming query parameters
     const { searchParams } = new URL(request.url);
 
-    // Validate incoming query parameters
-    const validation = validateProductQuery(searchParams);
+    // Validate and parse query parameters
+    const query = parseProductQuery(searchParams);
 
-    if (!validation.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: validation.message,
-        },
-        { status: 400 }
-      );
-    }
-
-    // Retrieve filtered, sorted and paginated products
-    const result = await queryProducts(validation.data);
+    // Retrieve products
+    const result = await queryProducts(query);
 
     return NextResponse.json(
       {
@@ -46,36 +38,27 @@ export async function GET(request: Request) {
       { status: 200 }
     );
   } catch (error) {
-    console.error("GET products error:", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Internal server error",
-      },
-      { status: 500 }
-    );
+    return handleApiError(error, {
+      method: "GET",
+      route: "/api/products",
+    });
   }
 }
 
-// POST - Create a product
+// POST - Create a new product
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    // Safely parse the JSON request body
+    const body = await parseJsonBody(request);
 
-    const validation = validateProduct(body);
+    // Validate product data using Zod
+    const data = validateSchema(
+      createProductSchema,
+      body
+    );
 
-    if (!validation.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: validation.message,
-        },
-        { status: 400 }
-      );
-    }
-
-    const newProduct = await createProduct(validation.data);
+    // Create the product
+    const newProduct = await createProduct(data);
 
     return NextResponse.json(
       {
@@ -86,25 +69,9 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
-    if (error instanceof SyntaxError) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid JSON request body",
-        },
-        { status: 400 }
-      );
-    }
-
-    console.error("POST product error:", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Internal server error",
-      },
-      { status: 500 }
-    );
+    return handleApiError(error, {
+      method: "POST",
+      route: "/api/products",
+    });
   }
 }
-

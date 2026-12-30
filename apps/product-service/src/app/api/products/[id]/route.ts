@@ -1,6 +1,4 @@
-
-import { NextResponse } from "next/server";
-import { connection } from "next/server";
+import { NextResponse, connection } from "next/server";
 
 import {
   getProductById,
@@ -8,7 +6,25 @@ import {
   deleteProduct,
 } from "../../../../services/product-service";
 
-import { validateProduct } from "../../../../validators/product-validator";
+import {
+  handleApiError,
+} from "../../../../lib/error-handler";
+
+import {
+  parseJsonBody,
+} from "../../../../lib/parse-json-body";
+
+import {
+  validateSchema,
+} from "../../../../lib/validate-schema";
+
+import {
+  updateProductSchema,
+} from "../../../../validators/product-schema";
+
+import {
+  NotFoundError,
+} from "../../../../errors/not-found-error";
 
 type RouteContext = {
   params: Promise<{
@@ -21,20 +37,17 @@ export async function GET(
   request: Request,
   context: RouteContext
 ) {
-  await connection();
-
   try {
+    await connection();
+
     const { id } = await context.params;
 
     const product = await getProductById(id);
 
     if (!product) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Product not found",
-        },
-        { status: 404 }
+      throw new NotFoundError(
+        "Product not found",
+        "PRODUCT_NOT_FOUND"
       );
     }
 
@@ -46,15 +59,10 @@ export async function GET(
       { status: 200 }
     );
   } catch (error) {
-    console.error("GET product error:", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Internal server error",
-      },
-      { status: 500 }
-    );
+    return handleApiError(error, {
+      method: "GET",
+      route: "/api/products/:id",
+    });
   }
 }
 
@@ -66,44 +74,35 @@ export async function PUT(
   try {
     const { id } = await context.params;
 
+    // Check whether the product exists
     const existingProduct = await getProductById(id);
 
     if (!existingProduct) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Product not found",
-        },
-        { status: 404 }
+      throw new NotFoundError(
+        "Product not found",
+        "PRODUCT_NOT_FOUND"
       );
     }
 
-    const body = await request.json();
+    // Safely parse the request body
+    const body = await parseJsonBody(request);
 
-    const validation = validateProduct(body);
+    // Validate the complete product update
+    const data = validateSchema(
+      updateProductSchema,
+      body
+    );
 
-    if (!validation.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: validation.message,
-        },
-        { status: 400 }
-      );
-    }
-
+    // Update the product
     const updatedProduct = await updateProduct(
       id,
-      validation.data
+      data
     );
 
     if (!updatedProduct) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Product not found",
-        },
-        { status: 404 }
+      throw new NotFoundError(
+        "Product not found",
+        "PRODUCT_NOT_FOUND"
       );
     }
 
@@ -116,29 +115,14 @@ export async function PUT(
       { status: 200 }
     );
   } catch (error) {
-    if (error instanceof SyntaxError) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid JSON request body",
-        },
-        { status: 400 }
-      );
-    }
-
-    console.error("PUT product error:", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Internal server error",
-      },
-      { status: 500 }
-    );
+    return handleApiError(error, {
+      method: "PUT",
+      route: "/api/products/:id",
+    });
   }
 }
 
-// DELETE - Remove a product
+// DELETE - Remove an existing product
 export async function DELETE(
   request: Request,
   context: RouteContext
@@ -149,12 +133,9 @@ export async function DELETE(
     const deleted = await deleteProduct(id);
 
     if (!deleted) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Product not found",
-        },
-        { status: 404 }
+      throw new NotFoundError(
+        "Product not found",
+        "PRODUCT_NOT_FOUND"
       );
     }
 
@@ -162,14 +143,9 @@ export async function DELETE(
       status: 204,
     });
   } catch (error) {
-    console.error("DELETE product error:", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Internal server error",
-      },
-      { status: 500 }
-    );
+    return handleApiError(error, {
+      method: "DELETE",
+      route: "/api/products/:id",
+    });
   }
 }
