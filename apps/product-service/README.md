@@ -1,57 +1,124 @@
 # OrderFlow — Product Microservice
 
-## Day 8 — Automated Testing and API Reliability
+## Day 8 — Part 2: Centralized Error Handling, Automated Testing and Code Coverage
 
-**Date:** 31 December 2026  
-**Branch:** feature/product-testing  
-**Status:** Partially completed — 13 of 25 planned tasks
+**Date:** January 1, 2027  
+**Branch:** `feature/product-integration-testing`  
+**Development Status:** In Progress  
+**Day 8 Progress:** 15/25 Tasks Completed (60%)
 
-## Implementation Summary
+## Today's Objective
 
-- Installed Vitest 5.1.2 and V8 coverage dependencies.
-- Configured the automated testing environment and npm test scripts.
-- Established separate unit and integration testing directories.
-- Implemented automated product creation and update validation tests.
-- Implemented query parameter validation and parsing tests.
-- Implemented JSON request body parsing tests.
-- Tested custom application error classes and inheritance.
-- Implemented Prisma error mapping and error message sanitization tests.
-- Investigated PostgreSQL connection failures using an isolated, unreachable database port.
-- Verified HTTP 503 response construction for actual Prisma query and transaction failures.
-- Verified normal database connectivity and preservation of all five existing products.
+Strengthen the reliability of the Product Microservice by completing database outage classification verification, removing temporary diagnostic code, implementing centralized error handler tests, validating structured logging, testing schema validation utilities and establishing an initial code coverage baseline.
+
+## Implementation Completed
+
+### 1. Database Outage Classification and Recovery
+
+- Verified database unavailability using an isolated, unreachable database connection.
+- Successfully tested simple database queries, database transactions and product service queries.
+- Confirmed HTTP 503 responses with the `DATABASE_UNAVAILABLE` error code.
+- Verified sanitized error messages and unique request identifiers.
+- Tested live API behaviour during database unavailability.
+- Restored normal database connectivity by restarting the development server with a clean environment.
+- Verified successful product retrieval and pagination after recovery.
+- Preserved all five existing product records.
+- Removed temporary database diagnostic logging while retaining permanent structured error logging.
+- Re-executed outage classification and database connectivity checks after cleanup.
+
+### 2. Centralized Error Handler Tests
+
+Created `tests/unit/lib/error-handler.test.ts` containing 44 automated tests.
+
+Test coverage includes:
+
+- Operational application errors.
+- HTTP 400, 404 and 409 responses.
+- HTTP 500 and 503 database errors.
+- Prisma error mapping integration.
+- Unexpected and non-operational exceptions.
+- Error response sanitization.
+- Invalid application status codes.
+- UUID request identifier generation.
+- Response header validation.
+- Structured logging integration.
+
+### 3. Structured Error Logger Tests
+
+Created `tests/unit/lib/error-logger.test.ts` containing 26 automated tests.
+
+Test coverage includes:
+
+- Warning severity for HTTP 4xx errors.
+- Error severity for HTTP 5xx errors.
+- JSON log serialization.
+- ISO timestamp validation.
+- Request identifier preservation.
+- HTTP method and route metadata.
+- Application error code preservation.
+- Input immutability.
+- Exclusion of unexpected sensitive fields.
+
+### 4. Schema Validation Utility Tests
+
+Created `tests/unit/lib/validate-schema.test.ts` containing 28 automated tests.
+
+Test coverage includes:
+
+- Primitive, object and array validation.
+- Schema transformations and default values.
+- Unknown property handling.
+- Standardized validation exceptions.
+- Field-level error details.
+- Nested object and array validation paths.
+- Product creation and update schema integration.
+- Multiple invalid field reporting.
+- Input immutability.
 
 ## Automated Test Report
 
-| Test Suite                  | Passing Tests |
-| --------------------------- | ------------: |
-| Smoke Tests                 |             3 |
-| Product Creation Validation |            31 |
-| Product Update Validation   |            24 |
-| Query Parameter Validation  |            62 |
-| Query Parsing               |            14 |
-| JSON Body Parsing           |            35 |
-| Base Application Error      |            12 |
-| Custom Application Errors   |            30 |
-| Prisma Error Mapping        |            41 |
-| **Total**                   |       **252** |
+| Test Module               | Tests Passed |
+| ------------------------- | -----------: |
+| Smoke Tests               |            3 |
+| Product Creation Schema   |           31 |
+| Product Update Schema     |           24 |
+| Product Query Validator   |           62 |
+| Product Query Parser      |           14 |
+| JSON Body Parser          |           35 |
+| Base Application Error    |           12 |
+| Custom Application Errors |           30 |
+| Prisma Error Handler      |           41 |
+| Centralized Error Handler |           44 |
+| Structured Error Logger   |           26 |
+| Schema Validation Utility |           28 |
+| **Total**                 |      **350** |
 
-- Test files: 9
-- Passing tests: 252
+- Previous automated tests: 252
+- New automated tests: 98
+- Total test files: 12
+- Passed tests: 350
 - Failed tests: 0
-- Pass rate: 100%
-- TypeScript: Passed
-- ESLint: Passed
-- Code coverage: Pending measurement
+- Test pass rate: 100%
+- Test suite execution time: 2.84 seconds
 
-## Database Outage Investigation
+## Code Coverage Report
 
-A temporary database connection string targeting an unreachable local port was used to simulate PostgreSQL unavailability without stopping the existing database server.
+Coverage measured using the Vitest V8 coverage provider.
 
-The actual Prisma exception was identified as `PrismaClientKnownRequestError` with error code `P1001` and driver adapter classification `DatabaseNotReachable`.
+| Coverage Metric | Result |
+| --------------- | -----: |
+| Statements      | 55.26% |
+| Branches        | 63.01% |
+| Functions       | 52.50% |
+| Lines           | 54.92% |
 
-Both the simple database query and transaction failure scenarios were correctly mapped to `DatabaseUnavailableError` with HTTP status 503.
+The centralized error handler, structured error logger, schema validation utility, Prisma error mapper, JSON parser, query parser, product schema and product query validator achieved 100% coverage across all four reported metrics.
 
-### Error Response
+The overall coverage baseline remains below the target because dedicated product service and API endpoint tests are pending.
+
+## API Error Response Example
+
+**HTTP Status:** 503 Service Unavailable
 
 ```json
 {
@@ -63,90 +130,90 @@ Both the simple database query and transaction failure scenarios were correctly 
 }
 ```
 
-The centralized error handler generated structured error logs and unique request IDs.
+Response headers include a unique `X-Request-ID` and `Cache-Control: no-store`.
 
-Normal database connectivity was verified after the diagnostic tests, with all five existing products accessible.
+## Quality Verification
 
-Live HTTP endpoint outage verification remains pending. The previously observed HTTP 500 response has not yet been reproduced.
+| Verification                   | Status    |
+| ------------------------------ | --------- |
+| Automated Tests                | Passed    |
+| TypeScript Compilation         | Passed    |
+| ESLint                         | Passed    |
+| Production Build               | Passed    |
+| Database Outage Classification | Passed    |
+| Database Connectivity          | Passed    |
+| Coverage Report Generation     | Passed    |
+| Screenshot Documentation       | Completed |
+
+## Implementation Screenshots
+
+### 1. Database Service Outage Classification
+
+![Database Service Outage Classification](../../docs/screenshots/day-08-part-02/day-08-part-02-service-outage.png)
+
+### 2. Live API Database Outage
+
+![Live API Database Outage](../../docs/screenshots/day-08-part-02/day-08-part-02-live-api-outage.png)
+
+### 3. Live API Recovery
+
+![Live API Recovery](../../docs/screenshots/day-08-part-02/day-08-part-02-live-api-recovery.png)
+
+### 4. Post-Cleanup Regression Verification
+
+![Post-Cleanup Regression Verification](../../docs/screenshots/day-08-part-02/day-08-part-02-post-cleanup-regression.png)
+
+### 5. Centralized Error Handler Tests
+
+![Centralized Error Handler Tests](../../docs/screenshots/day-08-part-02/day-08-part-02-error-handler-tests.png)
+
+### 6. Structured Error Logger Tests
+
+![Structured Error Logger Tests](../../docs/screenshots/day-08-part-02/day-08-part-02-error-logger-tests.png)
+
+### 7. Schema Validation Utility Tests
+
+![Schema Validation Utility Tests](../../docs/screenshots/day-08-part-02/day-08-part-02-schema-validation-tests.png)
+
+### 8. Automated Code Coverage Report
+
+![Automated Code Coverage Report](../../docs/screenshots/day-08-part-02/day-08-part-02-coverage-report.png)
+
+### 9. Successful Production Build
+
+![Successful Production Build](../../docs/screenshots/day-08-part-02/day-08-part-02-production-build.png)
 
 ## Learning Outcomes
 
-- Unit testing, integration testing and regression testing.
-- Arrange, Act and Assert testing pattern.
-- Vitest assertions and parameterized tests.
-- Test isolation and mock restoration.
-- Zod schema validation testing.
-- JavaScript error inheritance and exception handling.
-- Prisma exception classification.
-- Error message sanitization.
-- Lazy database connectivity.
-- Structured error logging and request traceability.
-- Non-disruptive database failure simulation.
-
-## Screenshot Documentation
-
-### 1. Vitest Smoke Tests
-
-![Vitest Smoke Tests](../../docs/screenshots/day-08/day-08-vitest-smoke-test.png)
-
-### 2. Product Creation Validation Tests
-
-![Product Creation Validation](../../docs/screenshots/day-08/day-08-product-create-validation.png)
-
-### 3. Product Update Validation Tests
-
-![Product Update Validation](../../docs/screenshots/day-08/day-08-product-update-validation.png)
-
-### 4. Query Parameter Validation Tests
-
-![Query Parameter Validation](../../docs/screenshots/day-08/day-08-query-validation.png)
-
-### 5. Query Parsing Tests
-
-![Query Parsing Tests](../../docs/screenshots/day-08/day-08-query-parsing.png)
-
-### 6. JSON Request Body Parsing Tests
-
-![JSON Parsing Tests](../../docs/screenshots/day-08/day-08-json-parsing.png)
-
-### 7. Base Application Error Tests
-
-![Application Error Tests](../../docs/screenshots/day-08/day-08-app-error-tests.png)
-
-### 8. Custom Application Error Tests
-
-![Custom Error Tests](../../docs/screenshots/day-08/day-08-custom-error-tests.png)
-
-### 9. Prisma Error Mapping Tests
-
-![Prisma Error Mapping](../../docs/screenshots/day-08/day-08-prisma-error-mapping.png)
-
-### 10. Database Outage Classification
-
-![Database Outage Classification](../../docs/screenshots/day-08/day-08-database-outage-classification.png)
-
-### 11. Database Recovery Verification
-
-![Database Recovery](../../docs/screenshots/day-08/day-08-database-recovery.png)
+- Understanding centralized exception handling in REST APIs.
+- Testing operational and non-operational application errors.
+- Implementing structured logging and request correlation.
+- Using Vitest spies to verify logging behaviour.
+- Testing Zod schema validation and nested error paths.
+- Understanding database outage classification and recovery.
+- Differentiating test pass rate from code coverage.
+- Measuring statement, branch, function and line coverage.
+- Performing regression testing and production build verification.
 
 ## Technical Notes
 
-- PostgreSQL 19 remains operational.
-- Prisma ORM version 7.10.1 is retained.
-- Automated tests do not modify the existing development database.
-- Database migrations are up to date.
-- Temporary database error diagnostics remain available for further investigation.
-- Dependency audit findings require further review before applying upgrades.
+- Existing Prisma error mappings correctly classified the reproduced database outage scenarios.
+- The historical HTTP 500 outage response was not reproduced during today's verification.
+- The development server recovery issue was resolved through a clean process restart.
+- Temporary diagnostic logging was removed after successful verification.
+- Vitest test isolation remains enabled to maintain independent test execution.
+- Generated coverage reports are excluded from Git version control.
+- No destructive automated database operations were performed against the development database.
 
-## Next Steps
+## Next Steps — Day 8 Part 3
 
-- Complete live API database outage verification.
-- Improve database connectivity success reporting.
-- Remove temporary diagnostic logging after verification.
-- Implement centralized error handler tests.
-- Implement pagination and query builder tests.
-- Implement mocked product service tests.
-- Implement API route integration tests.
-- Generate and review code coverage reports.
-- Complete security audit and production build verification.
-- Complete Day 8 before starting the Customer Microservice.
+- Implement pagination and query builder unit tests.
+- Configure safe mocked service dependencies.
+- Implement product service unit tests.
+- Implement health endpoint tests.
+- Implement GET and POST Products API tests.
+- Implement GET by ID, PUT and DELETE API tests.
+- Review the legacy product validator.
+- Improve meaningful business logic code coverage.
+- Review dependency security audit findings.
+- Complete the remaining Day 8 implementation tasks.

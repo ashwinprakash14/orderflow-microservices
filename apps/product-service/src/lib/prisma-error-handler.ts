@@ -1,4 +1,4 @@
-import { Prisma } from "../generated/prisma/client";
+﻿import { Prisma } from "../generated/prisma/client";
 
 import { AppError } from "../errors/app-error";
 import { ValidationError } from "../errors/validation-error";
@@ -20,36 +20,6 @@ const databaseUnavailableCodes = new Set([
 export function mapPrismaError(
   error: unknown
 ): AppError | undefined {
-
-      // Temporary database error diagnostics.
-  if (error instanceof Error) {
-    const diagnostic = error as Error & {
-      code?: unknown;
-      errorCode?: unknown;
-      meta?: {
-        driverAdapterError?: {
-          cause?: {
-            kind?: unknown;
-            originalCode?: unknown;
-          };
-        };
-      };
-      cause?: {
-        code?: unknown;
-        kind?: unknown;
-      };
-    };
-
-    console.warn("[PRISMA_DIAGNOSTIC]", {
-      name: diagnostic.name,
-      code: diagnostic.code,
-      errorCode: diagnostic.errorCode,
-      adapterKind: diagnostic.meta?.driverAdapterError?.cause?.kind,
-      adapterCode: diagnostic.meta?.driverAdapterError?.cause?.originalCode,
-      causeCode: diagnostic.cause?.code,
-      causeKind: diagnostic.cause?.kind,
-    });
-  }
   // Preserve existing application exceptions.
   if (error instanceof AppError) {
     return error;
