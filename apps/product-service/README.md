@@ -1,219 +1,297 @@
 # OrderFlow — Product Microservice
 
-## Day 8 — Part 2: Centralized Error Handling, Automated Testing and Code Coverage
+## Day 8 — Part 3: Product Service and API Integration Testing
 
-**Date:** January 1, 2027  
-**Branch:** `feature/product-integration-testing`  
-**Development Status:** In Progress  
-**Day 8 Progress:** 15/25 Tasks Completed (60%)
+**Date:** January 2, 2027
 
-## Today's Objective
+**Branch:** `feature/product-service-api-testing`
 
-Strengthen the reliability of the Product Microservice by completing database outage classification verification, removing temporary diagnostic code, implementing centralized error handler tests, validating structured logging, testing schema validation utilities and establishing an initial code coverage baseline.
+**Development Status:** Testing implementation and technical verification completed.
 
-## Implementation Completed
+## Objective
 
-### 1. Database Outage Classification and Recovery
+Complete automated testing for the Product Microservice by implementing query builder tests, reusable Prisma mocks, service-layer unit tests, API integration tests, coverage analysis and final production verification.
 
-- Verified database unavailability using an isolated, unreachable database connection.
-- Successfully tested simple database queries, database transactions and product service queries.
-- Confirmed HTTP 503 responses with the `DATABASE_UNAVAILABLE` error code.
-- Verified sanitized error messages and unique request identifiers.
-- Tested live API behaviour during database unavailability.
-- Restored normal database connectivity by restarting the development server with a clean environment.
-- Verified successful product retrieval and pagination after recovery.
-- Preserved all five existing product records.
-- Removed temporary database diagnostic logging while retaining permanent structured error logging.
-- Re-executed outage classification and database connectivity checks after cleanup.
+## Technology Stack
 
-### 2. Centralized Error Handler Tests
+- Next.js 16.5.3
+- TypeScript 5.9.3
+- Node.js 24.14.1
+- PostgreSQL 19
+- Prisma ORM 7.10.1
+- Zod 4
+- Vitest 5.1.2
+- Vitest V8 Coverage
+- ESLint
+- npm Workspaces
+- Git and GitHub
 
-Created `tests/unit/lib/error-handler.test.ts` containing 44 automated tests.
+## Today's Implementation
 
-Test coverage includes:
+### 1. Product Query Builder Testing
 
-- Operational application errors.
-- HTTP 400, 404 and 409 responses.
-- HTTP 500 and 503 database errors.
-- Prisma error mapping integration.
-- Unexpected and non-operational exceptions.
-- Error response sanitization.
-- Invalid application status codes.
-- UUID request identifier generation.
-- Response header validation.
-- Structured logging integration.
+Implemented 36 automated tests covering:
 
-### 3. Structured Error Logger Tests
+- Product search conditions.
+- Category and price filtering.
+- Stock availability filtering.
+- Dynamic sorting.
+- Deterministic secondary sorting.
+- Pagination calculations.
+- Pagination metadata.
+- Empty and out-of-range result pages.
 
-Created `tests/unit/lib/error-logger.test.ts` containing 26 automated tests.
+### 2. Reusable Mocking Infrastructure
 
-Test coverage includes:
+Created reusable Prisma mocks and product fixtures to isolate automated tests from the development database.
 
-- Warning severity for HTTP 4xx errors.
-- Error severity for HTTP 5xx errors.
-- JSON log serialization.
-- ISO timestamp validation.
-- Request identifier preservation.
-- HTTP method and route metadata.
-- Application error code preservation.
-- Input immutability.
-- Exclusion of unexpected sensitive fields.
+Implemented 15 tests covering:
 
-### 4. Schema Validation Utility Tests
+- Mock initialization and reset.
+- Product fixture generation.
+- Prisma Decimal conversion.
+- Mocked database operations.
+- Service dependency isolation.
+- Database error propagation.
 
-Created `tests/unit/lib/validate-schema.test.ts` containing 28 automated tests.
+### 3. Product Service Unit Testing
 
-Test coverage includes:
+Implemented 35 automated tests covering:
 
-- Primitive, object and array validation.
-- Schema transformations and default values.
-- Unknown property handling.
-- Standardized validation exceptions.
-- Field-level error details.
-- Nested object and array validation paths.
-- Product creation and update schema integration.
-- Multiple invalid field reporting.
-- Input immutability.
+- Product retrieval by ID.
+- Product creation.
+- UUID-based product identifiers.
+- Product updates.
+- Product deletion.
+- Product serialization.
+- Filtered and paginated queries.
+- Transaction configuration.
+- Prisma error handling.
+
+### 4. API Integration Testing
+
+Implemented 156 route-handler integration tests using mocked service dependencies.
+
+| HTTP Method | Endpoint          |   Tests | Status     |
+| ----------- | ----------------- | ------: | ---------- |
+| GET         | /api/health       |       6 | Passed     |
+| GET         | /api/products     |      40 | Passed     |
+| POST        | /api/products     |      51 | Passed     |
+| GET         | /api/products/:id |      13 | Passed     |
+| PUT         | /api/products/:id |      33 | Passed     |
+| DELETE      | /api/products/:id |      13 | Passed     |
+| **Total**   |                   | **156** | **Passed** |
+
+API testing covers successful responses, request validation, malformed JSON, missing resources, database failures, conflict handling, response headers and structured error logging.
+
+### 5. Code Quality Improvements
+
+- Removed the obsolete manual product validator after confirming that no remaining source or test files referenced it.
+- Retained Zod as the product request validation mechanism.
+- Excluded generated coverage reports from ESLint.
+- Corrected configuration file formatting.
+- Verified Prisma schema and generated client.
+- Confirmed that the database migration is up to date.
+
+### 6. Dependency Security Review
+
+Performed production and complete dependency security audits.
+
+Compatible dependency updates initially resolved two moderate findings but introduced four reported findings into the production dependency audit.
+
+The original dependency lockfile was restored, and installed dependencies were synchronized using npm ci.
+
+Prisma CLI and Prisma Client remain on version 7.10.1.
+
+The remaining dependency vulnerabilities require a dedicated security and compatibility review.
+
+## Testing Directory Structure
+
+```text
+tests/
+├── helpers/
+│   ├── prisma-mock.ts
+│   └── product-fixtures.ts
+├── integration/
+│   └── api/
+│       ├── health.test.ts
+│       ├── products-get.test.ts
+│       ├── products-post.test.ts
+│       ├── product-by-id-get.test.ts
+│       ├── product-by-id-put.test.ts
+│       └── product-by-id-delete.test.ts
+└── unit/
+    ├── errors/
+    ├── lib/
+    ├── services/
+    │   ├── prisma-mock.test.ts
+    │   ├── product-query-builder.test.ts
+    │   └── product-service.test.ts
+    ├── validators/
+    └── smoke.test.ts
+```
 
 ## Automated Test Report
 
-| Test Module               | Tests Passed |
-| ------------------------- | -----------: |
-| Smoke Tests               |            3 |
-| Product Creation Schema   |           31 |
-| Product Update Schema     |           24 |
-| Product Query Validator   |           62 |
-| Product Query Parser      |           14 |
-| JSON Body Parser          |           35 |
-| Base Application Error    |           12 |
-| Custom Application Errors |           30 |
-| Prisma Error Handler      |           41 |
-| Centralized Error Handler |           44 |
-| Structured Error Logger   |           26 |
-| Schema Validation Utility |           28 |
-| **Total**                 |      **350** |
-
-- Previous automated tests: 252
-- New automated tests: 98
-- Total test files: 12
-- Passed tests: 350
-- Failed tests: 0
-- Test pass rate: 100%
-- Test suite execution time: 2.84 seconds
+| Metric                          |       Result |
+| ------------------------------- | -----------: |
+| Tests at the beginning of today |          350 |
+| New tests implemented today     |          242 |
+| Total unit tests                |          436 |
+| Total API integration tests     |          156 |
+| Total automated tests           |          592 |
+| Passed tests                    |          592 |
+| Failed tests                    |            0 |
+| Test files                      |           21 |
+| Test pass rate                  |         100% |
+| Final test execution time       | 8.81 seconds |
+| Coverage execution time         | 8.21 seconds |
 
 ## Code Coverage Report
 
-Coverage measured using the Vitest V8 coverage provider.
+| Coverage Metric | Previous | Current |
+| --------------- | -------: | ------: |
+| Statements      |   55.26% |  96.25% |
+| Branches        |   63.01% |  96.62% |
+| Functions       |   52.50% |  97.43% |
+| Lines           |   54.92% |  96.21% |
 
-| Coverage Metric | Result |
-| --------------- | -----: |
-| Statements      | 55.26% |
-| Branches        | 63.01% |
-| Functions       | 52.50% |
-| Lines           | 54.92% |
+The original 80% coverage target has been exceeded across all four measured coverage metrics.
 
-The centralized error handler, structured error logger, schema validation utility, Prisma error mapper, JSON parser, query parser, product schema and product query validator achieved 100% coverage across all four reported metrics.
+All API route files, custom application errors, product service functions and active product validators achieved 100% measured coverage.
 
-The overall coverage baseline remains below the target because dedicated product service and API endpoint tests are pending.
+The final coverage improvement reflects both additional automated tests and the removal of the unused legacy validator.
 
-## API Error Response Example
+## API Response Example
 
-**HTTP Status:** 503 Service Unavailable
+### Successful Product Deletion
+
+```http
+DELETE /api/products/:id
+
+HTTP/1.1 204 No Content
+```
+
+A successful deletion returns an empty response body.
+
+### Product Not Found
 
 ```json
 {
   "success": false,
   "error": {
-    "code": "DATABASE_UNAVAILABLE",
-    "message": "Database is temporarily unavailable"
+    "code": "PRODUCT_NOT_FOUND",
+    "message": "Product not found"
   }
 }
 ```
 
-Response headers include a unique `X-Request-ID` and `Cache-Control: no-store`.
+HTTP Status: 404 Not Found.
 
-## Quality Verification
+## Final Quality Verification
 
-| Verification                   | Status    |
-| ------------------------------ | --------- |
-| Automated Tests                | Passed    |
-| TypeScript Compilation         | Passed    |
-| ESLint                         | Passed    |
-| Production Build               | Passed    |
-| Database Outage Classification | Passed    |
-| Database Connectivity          | Passed    |
-| Coverage Report Generation     | Passed    |
-| Screenshot Documentation       | Completed |
+| Verification                  | Result                     |
+| ----------------------------- | -------------------------- |
+| Prisma schema validation      | Passed                     |
+| Prisma Client generation      | Passed                     |
+| Database migration status     | Up to date                 |
+| Complete automated test suite | Passed                     |
+| Code coverage execution       | Passed                     |
+| TypeScript compilation        | Passed                     |
+| ESLint                        | Passed                     |
+| PostgreSQL connectivity       | Passed                     |
+| Existing database products    | 5                          |
+| Production build              | Passed                     |
+| Production dependency audit   | 0 reported vulnerabilities |
+| Complete dependency audit     | 2 moderate, 4 high         |
 
 ## Implementation Screenshots
 
-### 1. Database Service Outage Classification
+### 1. Product Query Builder Tests
 
-![Database Service Outage Classification](../../docs/screenshots/day-08-part-02/day-08-part-02-service-outage.png)
+![Product Query Builder Tests](../../docs/screenshots/day-08-part-03/day-08-part-03-query-builder-tests.png)
 
-### 2. Live API Database Outage
+### 2. Prisma Mock Tests
 
-![Live API Database Outage](../../docs/screenshots/day-08-part-02/day-08-part-02-live-api-outage.png)
+![Prisma Mock Tests](../../docs/screenshots/day-08-part-03/day-08-part-03-prisma-mock-tests.png)
 
-### 3. Live API Recovery
+### 3. Product Service Unit Tests
 
-![Live API Recovery](../../docs/screenshots/day-08-part-02/day-08-part-02-live-api-recovery.png)
+![Product Service Unit Tests](../../docs/screenshots/day-08-part-03/day-08-part-03-product-service-tests.png)
 
-### 4. Post-Cleanup Regression Verification
+### 4. GET Products API Tests
 
-![Post-Cleanup Regression Verification](../../docs/screenshots/day-08-part-02/day-08-part-02-post-cleanup-regression.png)
+![GET Products API Tests](../../docs/screenshots/day-08-part-03/day-08-part-03-get-products-api-tests.png)
 
-### 5. Centralized Error Handler Tests
+### 5. Health API Tests
 
-![Centralized Error Handler Tests](../../docs/screenshots/day-08-part-02/day-08-part-02-error-handler-tests.png)
+![Health API Tests](../../docs/screenshots/day-08-part-03/day-08-part-03-health-api-tests.png)
 
-### 6. Structured Error Logger Tests
+### 6. POST Products API Tests
 
-![Structured Error Logger Tests](../../docs/screenshots/day-08-part-02/day-08-part-02-error-logger-tests.png)
+![POST Products API Tests](../../docs/screenshots/day-08-part-03/day-08-part-03-post-products-api-tests.png)
 
-### 7. Schema Validation Utility Tests
+### 7. GET Product by ID Tests
 
-![Schema Validation Utility Tests](../../docs/screenshots/day-08-part-02/day-08-part-02-schema-validation-tests.png)
+![GET Product by ID Tests](../../docs/screenshots/day-08-part-03/day-08-part-03-get-product-by-id-tests.png)
 
-### 8. Automated Code Coverage Report
+### 8. PUT Product API Tests
 
-![Automated Code Coverage Report](../../docs/screenshots/day-08-part-02/day-08-part-02-coverage-report.png)
+![PUT Product API Tests](../../docs/screenshots/day-08-part-03/day-08-part-03-put-product-api-tests.png)
 
-### 9. Successful Production Build
+### 9. DELETE Product API Tests
 
-![Successful Production Build](../../docs/screenshots/day-08-part-02/day-08-part-02-production-build.png)
+![DELETE Product API Tests](../../docs/screenshots/day-08-part-03/day-08-part-03-delete-product-api-tests.png)
+
+### 10. Complete Automated Test Suite
+
+![Complete Automated Test Suite](../../docs/screenshots/day-08-part-03/day-08-part-03-complete-test-suite.png)
+
+### 11. Final Code Coverage Report
+
+![Final Code Coverage Report](../../docs/screenshots/day-08-part-03/day-08-part-03-coverage-report.png)
+
+### 12. Successful Production Build
+
+![Successful Production Build](../../docs/screenshots/day-08-part-03/day-08-part-03-production-build.png)
 
 ## Learning Outcomes
 
-- Understanding centralized exception handling in REST APIs.
-- Testing operational and non-operational application errors.
-- Implementing structured logging and request correlation.
-- Using Vitest spies to verify logging behaviour.
-- Testing Zod schema validation and nested error paths.
-- Understanding database outage classification and recovery.
-- Differentiating test pass rate from code coverage.
-- Measuring statement, branch, function and line coverage.
-- Performing regression testing and production build verification.
+- Unit testing and route-handler integration testing.
+- Dependency mocking and test isolation.
+- Reusable test fixtures.
+- Arrange, Act and Assert testing patterns.
+- Testing asynchronous service operations.
+- Testing pagination and query construction.
+- Testing REST API response contracts.
+- HTTP status code verification.
+- Prisma error simulation.
+- Structured error logging verification.
+- Statement, branch, function and line coverage analysis.
+- Dependency security auditing.
+- Dependency lockfile restoration.
+- Production regression testing.
 
-## Technical Notes
+## Technical Notes and Limitations
 
-- Existing Prisma error mappings correctly classified the reproduced database outage scenarios.
-- The historical HTTP 500 outage response was not reproduced during today's verification.
-- The development server recovery issue was resolved through a clean process restart.
-- Temporary diagnostic logging was removed after successful verification.
-- Vitest test isolation remains enabled to maintain independent test execution.
-- Generated coverage reports are excluded from Git version control.
-- No destructive automated database operations were performed against the development database.
+- Automated API integration tests use mocked service dependencies.
+- Mocked Prisma transactions do not verify actual PostgreSQL transaction isolation guarantees.
+- Automated tests do not modify the development database.
+- Real PostgreSQL connectivity was independently verified.
+- Prisma initialization remains outside direct automated coverage.
+- Full database-backed integration and end-to-end testing remain future improvements.
+- Six dependency audit findings remain unresolved.
+- Zero reported production dependency vulnerabilities does not guarantee complete application security.
+- A Prisma major-version upgrade requires a separate compatibility review.
+- npm installation-script approval warnings and a transitive ESLint deprecation warning remain.
 
-## Next Steps — Day 8 Part 3
+## Next Development Milestone
 
-- Implement pagination and query builder unit tests.
-- Configure safe mocked service dependencies.
-- Implement product service unit tests.
-- Implement health endpoint tests.
-- Implement GET and POST Products API tests.
-- Implement GET by ID, PUT and DELETE API tests.
-- Review the legacy product validator.
-- Improve meaningful business logic code coverage.
-- Review dependency security audit findings.
-- Complete the remaining Day 8 implementation tasks.
+Day 9 — Customer Microservice Development.
+
+- Initialize an independent Customer Microservice.
+- Configure its service port and project structure.
+- Design the customer data model.
+- Configure PostgreSQL and Prisma.
+- Implement the customer health endpoint.
+- Begin customer REST API development.
